@@ -1,0 +1,1316 @@
+/* ═══════════════════════════════════════════════════════════════
+   LUXÉOL 設計層 v2 —— 延伸首頁的編輯感語言，套用到全站
+   覆寫官網既有樣式，不動 HTML（互動效果由 design.js 以 JS 附加）。
+   移除這兩個檔案即可完整還原成官網原貌。
+
+   方向：不是把官網「壓平變極簡」，而是放大它本來就有的東西——
+   金色系、襯線大標題、圓潤卡片——同時加上編輯式雜誌排版的節奏感
+   （巨大數字襯字、髮絲細線分界、不對稱錯位）與更多微互動。
+   色彩飽和度維持原站數值，不做莫蘭迪降飽和處理。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 官網的大標題字型 GenWanMin TW 只有 1356 個字，缺「針」「蔚」「藍」等
+   常用字，缺字時瀏覽器逐字 fallback 到 Songti TC／PMingLiU，同一行字
+   混雜兩種筆觸風格。換成 Noto Serif TC，子集依全站 57 頁實際用字裁切
+   （1382 字，完整涵蓋，零缺字），檔案仍只有 276KB */
+@font-face{
+  font-family:'Noto Serif TC Display';
+  src:url(./fonts/noto-serif-tc-500-subset.woff2) format('woff2');
+  font-weight:400 700;font-style:normal;font-display:swap;
+}
+
+:root{
+  --font-display:'Noto Serif TC Display','Noto Serif TC','Songti TC','PMingLiU',serif;
+
+  /* 色彩：完全還原官網原始飽和度，不降飽和 */
+  --purple-950:#2c172a; --purple-900:#43233f; --purple-700:#6d3a67;
+  --purple-200:#e8d9e5; --purple-100:#f3eaf1;
+  --green-950:#153126;  --green-900:#1f4c3a;  --green-700:#3f745d;
+  --green-200:#d7e5dd;  --green-100:#edf4ef;
+  --orange-900:#8d4323; --orange-700:#bb622f;
+  --orange-200:#efd8ca; --orange-100:#f9eee7;
+  --site-gold:#7b5523;  --site-gold-light:#e0c291; --site-gold-soft:#f1e4cf;
+  --site-ink:#24211e;   --site-muted:#655e57;
+  --site-cream:#f8f3eb; --site-paper:#fffdf9;
+  --site-warm:#efe7da;  --site-line:#d8cec0;
+
+  /* 圓角、陰影：維持原站數值（圓潤卡片是品牌語言的一部分，不壓平） */
+  --radius-large:2rem; --radius:1.25rem;
+  --shadow:0 18px 55px rgb(49 37 28/10%);
+  --shadow-small:0 8px 24px rgb(49 37 28/9%);
+
+  /* 留白：加大區塊間距，讓內容更有呼吸空間 */
+  --section-space:clamp(6rem,10vw,9.5rem);
+
+  --ease:cubic-bezier(.4,0,.2,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+
+/* ── ① 字級階層：加大標題對比，強化「雜誌感」───────────────── */
+h1{font-size:clamp(2.9rem,6.2vw,5.6rem);line-height:1.15;letter-spacing:.005em}
+h2{font-size:clamp(2.15rem,4.2vw,3.5rem);line-height:1.24;letter-spacing:.01em}
+h3{font-size:clamp(1.5rem,2.3vw,2rem);line-height:1.32}
+
+/* Micro-caps：小標籤統一極小字級＋寬字距，中文標籤不轉大寫 */
+.eyebrow,.card-index,.status-pill,.source-badge,.page-number,
+.rc-label,.es-kicker{
+  font-size:.75rem;letter-spacing:.18em;font-weight:600;
+}
+.eyebrow{color:var(--site-gold)}
+
+/* ── ② 巨大數字襯字：由 design.js 依 .card-index 文字自動產生
+        .gn-watermark，這裡只定樣式，零 HTML 改動 ─────────────── */
+.card-index,.faq-num,.list-index{position:relative}
+.gn-watermark{
+  position:absolute;z-index:-1;pointer-events:none;user-select:none;
+  font-family:var(--font-display);font-weight:500;
+  color:var(--purple-950);opacity:.05;line-height:.8;
+  letter-spacing:-.02em;transition:opacity .5s ease,transform .5s var(--ease-out);
+}
+.editorial-card .gn-watermark{
+  /* 正值偏移：負值會讓數字跑出卡片本身的 overflow:hidden 裁切範圍 */
+  top:.15em;right:0;font-size:clamp(3.6rem,7vw,6rem);
+}
+.editorial-card:hover .gn-watermark{opacity:.09;transform:translateY(-.06em)}
+
+/* FAQ：用 CSS counter 自動編號，呼應編輯式雜誌的頁碼感 */
+.reading-container{counter-reset:faq-index}
+details.faq{counter-increment:faq-index;position:relative}
+details.faq summary{padding-block:1.35rem}
+details.faq summary::before{
+  content:counter(faq-index,decimal-leading-zero);
+  position:absolute;left:0;top:.15em;
+  font-family:var(--font-display);font-size:1.05rem;
+  color:var(--site-gold);opacity:.55;letter-spacing:.02em;
+}
+details.faq summary{padding-left:2.4rem}
+details.faq>div{padding-left:2.4rem}
+
+/* ── ③ 卡片：保留原本圓潤語言，加入懸浮微互動 ──────────────── */
+.editorial-card,.product-card,.evidence-card,.line-card{
+  transition:transform .4s var(--ease-out),box-shadow .4s var(--ease-out);
+}
+.editorial-card:hover,.evidence-card:hover{
+  transform:translateY(-6px);
+  box-shadow:0 26px 60px rgb(49 37 28/14%);
+}
+.product-card:hover{transform:translateY(-4px)}
+
+/* 卡片內圖片：輕微放大呼吸感 */
+.product-card-media img,.product-stage img,.line-card img,
+.editorial-card img{
+  transition:transform .6s var(--ease-out);
+}
+.product-card:hover .product-card-media img,
+.editorial-card:hover img{transform:scale(1.045)}
+
+/* ── ④ 按鈕：保留原本膠囊語言。實心主按鈕保留填色掃過的 hover，
+        外框／淺色／輪播按鈕滑過不變色，只留邊框微調＋按下回饋 ─── */
+.button{
+  position:relative;overflow:hidden;isolation:isolate;
+  transition:color .4s var(--ease),border-color .4s var(--ease),
+             transform .25s var(--ease);
+}
+.button-outline:hover{border-color:var(--muted)}
+.button-light:hover{border-color:var(--site-line)}
+.button:active{transform:scale(.97)}
+
+/* ── ⑤ 文字連結：箭頭 → 底線滑入 ───────────────────────────── */
+.text-link{
+  position:relative;display:inline-block;gap:0;padding-bottom:.26rem;
+  font-weight:600;font-size:.9rem;letter-spacing:.02em;
+}
+.text-link::after{content:none}
+.text-link::before{
+  content:'';position:absolute;left:0;bottom:0;width:100%;height:1px;
+  background:currentColor;transform:scaleX(1);transform-origin:left;
+  opacity:.35;transition:opacity .35s var(--ease),transform .45s var(--ease-out);
+}
+.text-link:hover::before,.text-link:focus-visible::before{
+  opacity:1;transform:scaleX(1.02) translateY(1px);
+}
+/* 產品卡「查看產品」原本不分卡片顏色、一律套用全站預設的紫色文字
+   連結色，綠色／橘色卡片底下也一樣是紫字，跟卡片本身的路徑色不
+   對應。改成隨卡片主題色走（紫卡沿用原本的 --purple-700，不用動） */
+.product-card.green .text-link{color:var(--green-700)}
+.product-card.orange .text-link{color:var(--orange-700)}
+
+/* ── ⑥ 分隔線：格線區塊改用髮絲線，呼應「髮絲纖細感」───────── */
+.trust-ledger{gap:0;box-shadow:none}
+.trust-ledger>div{
+  border-right:1px solid var(--site-line);border-bottom:0;
+}
+.trust-ledger>div:last-child{border-right:0}
+.fact-list{gap:1px;background:var(--site-line)}
+.fact-list>*{background:var(--site-paper)}
+
+/* ── ⑦ 表單：底線輸入框，維持極簡但保留品牌暖色 ─────────────── */
+.field input,.field textarea,.field select{
+  transition:border-color .3s var(--ease),box-shadow .3s var(--ease);
+}
+.field input:focus,.field textarea:focus,.field select:focus{
+  border-color:var(--purple-700);
+  box-shadow:0 1px 0 var(--purple-700);
+}
+.choice-card label{transition:border-color .3s var(--ease),background .3s var(--ease)}
+.choice-card label:hover{border-color:var(--purple-200)}
+
+/* ── ⑧ Header：毛玻璃 + 導覽底線指示 ─────────────────────────── */
+.site-header{
+  background:rgb(248 243 235/62%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  backdrop-filter:blur(22px) saturate(180%);
+  transition:background .4s ease,box-shadow .4s ease,border-color .4s ease;
+}
+.site-header.is-scrolled{
+  background:rgb(248 243 235/86%);
+  box-shadow:0 1px 0 rgb(49 37 28/8%);
+}
+.nav-submenu{
+  background:rgb(248 243 235/88%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  backdrop-filter:blur(20px) saturate(180%);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .site-header,.site-header.is-scrolled{background:rgb(248 243 235/97%)}
+  .nav-submenu{background:var(--paper)}
+}
+/* 導覽項目：底線隨 hover 滑入 */
+.desktop-navigation .nav-entry>a{position:relative}
+.desktop-navigation .nav-entry>a::after{
+  content:'';position:absolute;left:0;bottom:-.3rem;width:100%;height:1.5px;
+  background:var(--site-gold);transform:scaleX(0);transform-origin:right;
+  transition:transform .35s var(--ease-out);
+}
+.desktop-navigation .nav-entry:hover>a::after,
+.desktop-navigation .nav-entry.is-active>a::after{
+  transform:scaleX(1);transform-origin:left;
+}
+/* 「找適合我的路徑」是全站共用的頭部按鈕，跟頁面本身的紫／綠／橘
+   主題無關，不該跟著各頁 --purple-700 走（不然像研究頁改成綠色
+   主題時，這顆按鈕也會被一起帶走）。原本做成金色描邊膠囊鈕，
+   後來改成跟左邊導覽項目同一種語言——純文字＋底線 hover 滑入，
+   不再是一顆獨立的按鈕，58 頁統一，也不受任何頁面主題變數影響。 */
+.header-line{
+  position:relative;
+  padding:0;
+  color:var(--site-ink);
+  background:transparent;
+  border:0;
+  border-radius:0;
+  font-weight:600;
+  transition:color .2s ease;
+}
+.header-line::after{
+  content:'';position:absolute;left:0;bottom:-.3rem;width:100%;height:1.5px;
+  background:var(--site-gold);transform:scaleX(0);transform-origin:right;
+  transition:transform .35s var(--ease-out);
+}
+.header-line:hover,
+.header-line:focus-visible{
+  color:var(--site-ink);
+  background:transparent;
+  border-color:transparent;
+}
+.header-line:hover::after,
+.header-line:focus-visible::after{
+  transform:scaleX(1);transform-origin:left;
+}
+/* 鍵盤 Tab 到任何連結時，官網原生 :focus-visible 用 --purple-950
+   畫一圈 6px 的 box-shadow。這顆變數在綠色主題的研究頁被接到綠色
+   調色盤上（見下面 html:has(canonical) 那組規則），連帶讓 focus
+   ring 整圈變綠——像「找適合我的路徑」被 Tab 到時，會被誤以為是
+   綠色底。focus ring 是無障礙提示，不該跟著頁面主題色走，這裡
+   固定寫死一個不受任何頁面變數影響的顏色，58 頁統一。 */
+:focus-visible{
+  box-shadow:0 0 0 6px rgb(36 33 30 / 55%);
+}
+
+/* ── ⑨ 捲動進場：由 design.js 加上 .is-visible。
+        .reveal-auto 是 JS 自動掃描附加；.reveal 是首頁客製內容
+        本身就寫在 HTML 上的（研究區導言／研究卡），兩者共用同一套動畫 ─ */
+.reveal-auto,.reveal{opacity:0;transform:translateY(24px);
+  transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.reveal-auto.is-visible,.reveal.is-visible{opacity:1;transform:none}
+
+/* ── ⑩ 頁尾 ────────────────────────────────────────────────── */
+.article-body blockquote{border-left-color:var(--site-gold)}
+
+/* ═══════════════════════════════════════════════════════════════
+   首頁專屬：以下選擇器（.hc-* .rc-* .pc-* .es-*）只存在於
+   build_homepage.py 產生的首頁內容，其餘 56 頁不受影響
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 研究區：森林照片背景（僅首頁這個區塊，其餘 7 個用到
+        .section-green 的頁面不受影響，見 build_homepage.py 的 .hp-research）─ */
+.section-green.hp-research{
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(180deg,rgb(9 23 18/74%) 0%,rgb(6 15 12/88%) 100%),
+    url(./assets/custom/evidence-bg.webp) center 28%/cover no-repeat;
+}
+
+/* ── 品牌主張橫幅（取代官網統計條）───────────────────────────── */
+.brand-statement{padding-block:clamp(2rem,3.6vw,3rem);color:#fff;background:var(--site-ink)}
+.brand-statement .container{display:grid;gap:.75rem;width:100%;max-width:none;
+  margin-inline:0;padding-inline:clamp(1.25rem,3.4vw,3.25rem)}
+.bs-lead{margin:0;font-family:var(--font-display);font-weight:500;
+  font-size:clamp(1.3rem,2.45vw,2.3rem);line-height:1.4}
+.bs-lead::before{content:'';display:block;width:2.5rem;height:1px;
+  margin-bottom:.9rem;background:var(--site-gold-light)}
+.bs-body{max-width:52rem;margin:0;color:rgb(255 255 255/74%);
+  font-size:clamp(.98rem,1.15vw,1.08rem);line-height:1.8}
+@media (max-width:700px){
+  .bs-lead{font-size:1.25rem;line-height:1.5}
+  .bs-lead::before{width:2rem;margin-bottom:.7rem}
+  .brand-statement .container{gap:.6rem}
+}
+
+/* ── 路徑區導言 ────────────────────────────────────────────── */
+.section:has(.route-panels){position:relative;padding-block:clamp(2.75rem,5vw,4rem);
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,rgb(166 124 61/7%),transparent 70%),
+             var(--site-cream);
+  border-top:1px solid rgb(166 124 61/18%)}
+.route-intro{width:min(100% - 3rem,44rem);margin:0 auto clamp(1.75rem,3.4vw,2.75rem);
+  text-align:center}
+.route-intro::before{content:'';display:block;width:1px;height:1.6rem;
+  margin:0 auto 1rem;background:linear-gradient(to bottom,transparent,var(--site-gold))}
+.route-intro .eyebrow{justify-content:center;margin-bottom:1.15rem;
+  font-size:.74rem;letter-spacing:.22em}
+.route-intro .eyebrow::before{display:none}
+.route-intro h2{margin-bottom:1.15rem;font-size:clamp(1.5rem,2.5vw,2.25rem);
+  line-height:1.55;letter-spacing:.02em;text-wrap:balance}
+.ri-body{margin:0;color:var(--muted);text-wrap:pretty;
+  font-size:clamp(.97rem,1.1vw,1.06rem);line-height:2}
+.ri-steps{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem;justify-content:center;
+  padding:0;margin:1.75rem 0 0;list-style:none}
+.ri-steps li{position:relative;color:var(--site-ink);
+  font-size:.82rem;letter-spacing:.06em;white-space:nowrap}
+.ri-steps li+li::before{content:'';position:absolute;left:-.78rem;top:.32em;
+  width:1px;height:.95em;background:var(--site-line)}
+@media (max-width:700px){
+  .route-intro{width:calc(100% - 2rem)}
+  .route-intro h2{font-size:1.4rem;line-height:1.6}
+  .route-intro::before{height:2rem;margin-bottom:1.1rem}
+  .ri-body{line-height:1.9;text-align:left}
+  .ri-steps{gap:.5rem 1.1rem;margin-top:1.4rem}
+  .ri-steps li{font-size:.78rem}
+  .ri-steps li+li::before{left:-.58rem}
+}
+
+/* ── 研究卡：長條圖／髮絲密度圖／常駐展開的測試方法 ──────────── */
+.evidence-value{display:flex;align-items:baseline;gap:.15em}
+.ev-num{font-variant-numeric:tabular-nums}
+.evidence-endpoint{color:var(--site-ink);font-weight:600}
+.ev-viz{margin:1.1rem 0 1.3rem;padding-inline:1.2rem}
+.ev-bar-row{display:grid;grid-template-columns:4.2rem 1fr 4.6rem;
+  align-items:center;gap:.65rem;margin-bottom:.5rem;font-size:.82rem}
+.ev-bar-row:last-child{margin-bottom:0}
+.ev-bar-label{color:var(--muted)}
+.ev-bar{position:relative;display:block;height:.5rem;background:var(--site-cream);
+  border-radius:999px;overflow:hidden}
+.ev-bar-fill{position:absolute;inset:0;display:block;width:0;border-radius:999px;
+  background:var(--purple-700);transition:width 1.3s var(--ease-out)}
+.ev-bar-fill--after{background:var(--purple-900)}
+.evidence-card.green .ev-bar-fill{background:var(--green-700)}
+.evidence-card.green .ev-bar-fill--after{background:var(--green-900)}
+.evidence-card.orange .ev-bar-fill{background:var(--orange-700)}
+.evidence-card.orange .ev-bar-fill--after{background:var(--orange-900)}
+.ev-bar-num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ev-dots{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.55rem;margin-bottom:.65rem}
+.ev-dot{width:.65rem;height:2.55rem;color:var(--green-700);opacity:.32;
+  transform:scaleY(.78);transform-origin:bottom;
+  transition:opacity .35s ease,transform .35s ease}
+.ev-dot path{fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
+.ev-dot.is-on{opacity:1;transform:scaleY(1)}
+.ev-viz-caption{margin:.5rem 0 0;color:var(--muted);font-size:.84rem}
+.ev-story{margin:0 0 1.15rem;padding-inline:1.2rem;color:var(--ink);
+  font-size:.96rem;line-height:1.75}
+.ev-details{margin:0 0 1.15rem;padding:.9rem 1.2rem 0;border-top:1px solid var(--site-line)}
+.ev-details-label{margin:0;font-weight:600;font-size:.92rem;color:var(--site-ink)}
+.ev-facts{display:grid;gap:.55rem;margin:.9rem 0 0;padding:0;list-style:none}
+.ev-facts li{font-size:.85rem;line-height:1.6;color:var(--muted)}
+.ev-facts li b{display:inline-block;min-width:3.3rem;margin-right:.35rem;
+  color:var(--site-ink);font-weight:600}
+@media (max-width:700px){
+  .evidence-grid .evidence-card:nth-child(2){transition-delay:0s}
+}
+
+/* 單一研究卡時撐滿寬度，避免右側大片留白。之前這裡設了
+   max-width:46rem，跟後來訂的「單卡滿版」規則互相矛盾——卡片自己
+   的 <style> 裡雖然寫了 width:100%，但這條規則跟它優先權打平，
+   design.css 又載入在後面，會贏過頁面內嵌樣式，導致單卡頁面
+   （例如 fine-flat-hair）看起來還是窄的、置中的。拿掉寬度上限，
+   讓頁面自己的 width:100% 說了算。 */
+.evidence-grid > .evidence-card:only-child{grid-column:1/-1}
+
+/* 找方案頁：一般區塊套用主題色暈染，讓整頁更貼近 banner 配色氛圍 */
+.section-tint-purple{background:radial-gradient(circle at 12% 0%, rgb(219 183 210/38%), transparent 30rem), var(--purple-100)}
+.section-tint-green{background:radial-gradient(circle at 12% 0%, rgb(76 130 100/30%), transparent 30rem), var(--green-100)}
+.section-tint-orange{background:radial-gradient(circle at 12% 0%, rgb(187 98 47/28%), transparent 30rem), var(--orange-100)}
+
+/* 找方案頁：section-intro 只有標題、沒有右側說明文字時撐滿寬度 */
+.section-intro > *:only-child{grid-column:1/-1}
+
+/* 找方案頁：COMPLETE PROTOCOL 深色區塊疊上情境照，手法比照 sol-hero-bg */
+.section-purple-photo{position:relative;isolation:isolate;overflow:hidden}
+.section-purple-photo::before{
+  position:absolute;inset:0;z-index:-1;content:'';
+  background:
+    linear-gradient(180deg,rgba(180, 175, 180, 0.86) 0%,rgb(44 23 42/58%) 45%,rgb(44 23 42/90%) 100%),
+    url(./assets/custom/sol-research-purple.jpg) center 34%/cover no-repeat;
+}
+
+/* 綠色頁：DHT STORY / 90-DAY TIMELINE 深色區塊疊上情境照，手法比照紫色版本 */
+.section-green-photo{position:relative;isolation:isolate;overflow:hidden}
+.section-green-photo::before{
+  position:absolute;inset:0;z-index:-1;content:'';
+  background:
+    linear-gradient(180deg,rgb(21 49 38/86%) 0%,rgb(21 49 38/58%) 45%,rgb(21 49 38/90%) 100%),
+    url(./assets/custom/sol-bg-green.jpg) center 34%/cover no-repeat;
+}
+
+/* 橘色頁：section-warm 兩個淺色區塊換成跟 hero 同一張情境照，做出「整頁同一張大背景」的效果。
+   section-warm 原本文字沿用預設深色（給淺底用），套上深色照片後改走跟 section-purple/green
+   一樣的淺色文字 */
+.section-orange-photo{
+  position:relative;isolation:isolate;overflow:hidden;
+  color:var(--paper);
+  background:none;
+}
+.section-orange-photo::before{
+  position:absolute;inset:0;z-index:-1;content:'';
+  background:
+    linear-gradient(180deg,rgb(58 30 16/88%) 0%,rgb(58 30 16/62%) 45%,rgb(58 30 16/90%) 100%),
+    url(./assets/custom/sol-bg-orange.jpg) center 34%/cover no-repeat;
+}
+.section-orange-photo h2,
+.section-orange-photo h3{color:var(--paper)}
+.section-orange-photo .eyebrow{color:var(--gold-light)}
+.section-orange-photo > .container > p,
+.section-orange-photo .section-intro p{color:rgb(247 244 238/82%)}
+/* 白底裝飾小卡（髮絲結構圖的標籤膠囊）本身就是白色底，
+   不能沿用區塊套上的淺色文字，蓋回深色 */
+.section-orange-photo .hair-labels span{color:var(--ink)}
+
+/* 研究卡：由細至粗的髮絲示意（紫色協定卡的裝飾性視覺，非逐點對應數據） */
+.ev-hair-grow{display:flex;align-items:flex-end;gap:.5rem;margin:0 0 1.15rem;padding-inline:1.2rem}
+.ev-hair-grow .ev-dot{width:auto;color:var(--purple-700)}
+.ev-hair-grow-caption{margin:.5rem 1.2rem 1.15rem;color:var(--muted);font-size:.84rem}
+
+/* 找方案頁：底部小卡加一點互動與立體感，避免看起來死板 */
+.section-tint-purple .editorial-card{
+  transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out),border-color .3s var(--ease-out);
+}
+.section-tint-purple .editorial-card::after{
+  position:absolute;top:-3rem;right:-3rem;z-index:0;content:'';
+  width:9rem;height:9rem;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,rgb(219 183 210/55%),transparent 70%);
+}
+.section-tint-purple .editorial-card > *{position:relative;z-index:1}
+.section-tint-purple .editorial-card:hover{
+  border-color:rgb(109 58 103/45%);
+  box-shadow:0 22px 48px -22px rgb(44 23 42/38%);
+  transform:translateY(-6px);
+}
+.section-tint-purple .editorial-card .card-index{transition:color .25s ease}
+.section-tint-purple .editorial-card:hover .card-index{color:var(--purple-700)}
+
+/* ═══════════════════════════════════════════════════════════════
+   品牌故事頁（/brand/story）：森林風格
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 標題斷行修正：官網自己有 !important 規則把窄欄位裡的標題撐到跟主標題
+   一樣大，逼出「每一/根髮絲」這種斷句斷得很奇怪的換行，另外兩處標題
+   官網原始 HTML 裡還直接寫死 <br> 強制換行（已在 build_brandstory.py
+   拿掉，交給這裡的字級＋自然換行）。這裡用更高權重的選擇器把合理大小
+   要回來，確認過原本頁面自帶的 46px／28px 設計值，取中間、配合新字級
+   比例微調。.pharm／.science／.scard／.pcell／.namebox 其實都在
+   <article class="approved-brand-story"> 裡面（跟 .hero／.origin 一樣），
+   所以一律加上同樣的外層前綴，權重才贏得過官網內嵌 <style> 的原生規則 */
+/* 品牌故事頁全頁走森林綠，不留任何紫色。分兩層處理：
+
+   ① 整頁的紫色調色盤直接換成綠色。全站共用的頁首（LOGO 字色、
+      「找適合我的路徑」膠囊鈕）、頁尾、麵包屑 theme-purple 都吃
+      --purple-*，改掉這組變數就一次到位，不必逐個元素硬改。
+      .approved-brand-story 只出現在這一頁（已用 grep 確認），所以
+      :has() 等同「只有品牌故事頁套用」，其餘 56 頁的紫色不受影響。
+      html:has(...) 權重(0,1,1)高於 :root(0,1,0)，蓋得過上面的定義。*/
+html:has(.approved-brand-story){
+  --purple-950:#153126; --purple-900:#1f4c3a; --purple-700:#3f745d;
+  --purple-200:#d7e5dd; --purple-100:#edf4ef;
+}
+/* 頁尾這兩段文字色是寫死的淡紫灰（#d9cbd7／#baaeb8），沒走變數，
+   只好單獨換成對應的淡綠灰 */
+html:has(.approved-brand-story) .footer-lead p:last-child,
+html:has(.approved-brand-story) .footer-grid p{color:#cbd9d1}
+html:has(.approved-brand-story) .footer-bottom p{color:#aeb8b2}
+
+/* ② 這頁官網自己把「綠色」變數整組接到紫色調色盤上
+      （--approved-deep:var(--purple-950)、--green-deep:var(--approved-deep)…），
+      所以那些 CSS 明明寫 var(--green-deep) 卻算出紫色。①已經讓
+      --purple-* 變綠，這裡再明確指定一次，讓意圖留在程式碼裡。
+      design.css 掛在 </body> 前、比頁面內嵌 <style> 晚，同權重下
+      後者勝出，所以蓋得過去。 */
+.approved-brand-story{
+  --approved-deep:var(--green-950);
+  --approved-accent:var(--green-700);
+  --approved-soft:var(--green-100);
+  --approved-soft-strong:var(--green-200);
+}
+
+/* 綠色主題的研究文章頁，同樣不留紫色。這些頁沒有專屬 class，
+   改用 canonical 網址當「只有這幾頁」的判斷依據，做法同品牌故事頁。
+   之後有其他研究頁也要走綠色主題，直接把 canonical 加進這組選擇器即可。 */
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-12-week-human-study"]),
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-5-alpha-reductase"]),
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/mist-84-day-study"]){
+  --purple-950:#153126; --purple-900:#1f4c3a; --purple-700:#3f745d;
+  --purple-200:#d7e5dd; --purple-100:#edf4ef;
+}
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-12-week-human-study"]) .footer-lead p:last-child,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-12-week-human-study"]) .footer-grid p,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-5-alpha-reductase"]) .footer-lead p:last-child,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-5-alpha-reductase"]) .footer-grid p,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/mist-84-day-study"]) .footer-lead p:last-child,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/mist-84-day-study"]) .footer-grid p{color:#cfdcd3}
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-12-week-human-study"]) .footer-bottom p,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/6561-5-alpha-reductase"]) .footer-bottom p,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/mist-84-day-study"]) .footer-bottom p{color:#a7b6ac}
+
+/* 橘色主題的研究文章頁，同樣不留紫色，做法同上面的綠色群組。
+   之後有其他研究頁也要走橘色主題，直接把 canonical 加進這組選擇器即可。 */
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/molecular-repair-16-use-study"]){
+  --purple-950:#673016; --purple-900:#8d4323; --purple-700:#bb622f;
+  --purple-200:#efd8ca; --purple-100:#f9eee7;
+}
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/molecular-repair-16-use-study"]) .footer-lead p:last-child,
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/molecular-repair-16-use-study"]) .footer-grid p{color:#e3d2c5}
+html:has(link[rel="canonical"][href="https://luxeol.com.tw/research/molecular-repair-16-use-study"]) .footer-bottom p{color:#b8a698}
+
+.approved-brand-story .hero h1{
+  font-size:clamp(2.5rem,4.8vw,3.75rem) !important;
+  line-height:1.22 !important;
+}
+.approved-brand-story .pharm .row h2{
+  font-size:clamp(1.7rem,2.3vw,2.1rem) !important;
+  line-height:1.44 !important;
+}
+
+/* Hero：加上森林系照片，維持原本深色可讀性。文案往左貼齊：原本
+   .wrap 是「置中欄寬 1120px」，寬螢幕下反而讓文字看起來卡在中間、
+   離左邊緣很遠，這裡改成單純從左邊留白，不再置中 */
+.approved-brand-story .hero{
+  background:
+    linear-gradient(120deg,rgb(13 38 27/90%) 0%,rgb(21 49 38/76%) 58%,rgb(31 66 50/48%) 100%),
+    url(./assets/custom/story-hero.webp) center 38%/cover no-repeat;
+  background-attachment:scroll;
+}
+.approved-brand-story .hero .wrap{
+  margin-left:0;max-width:none;
+  padding-left:clamp(1.75rem,6vw,5rem);
+  padding-right:1.75rem;
+}
+
+/* Origin：滿版森林橫幅（BOUSKILA 兄弟＋植物天堂），移出 .wrap 讓
+   圖片真正貼齊視窗左右邊緣；圖片維持原始比例整張顯示、不裁切。
+   照片本身左上角就疊了 Samuel／Michel 兩張名片（偏左），所以導言
+   文字換到右上角跟名片錯開，「BOUSKILA 兄弟，與一座植物天堂」這句
+   放到照片下方（原本導言文字的位置），兩塊都用白色字＋深色漸層
+   墊底確保可讀 */
+.approved-brand-story .origin{padding:0}
+/* 用 grid 把圖片跟主文區疊在同一格：列高 = 兩者較高的那個。
+   照片維持原始比例不裁切，萬一文字比照片高（窄視窗／字級放大），
+   格子會自己長高、文字不會被切掉，下方空隙由深綠底色接手 */
+.approved-brand-story .origin-banner{
+  position:relative;margin:0;overflow:hidden;isolation:isolate;
+  display:grid;background:var(--green-950);
+  transition:box-shadow .4s var(--ease-out);
+}
+.approved-brand-story .origin-banner img{
+  grid-area:1/1;align-self:start;
+  width:100%;height:auto;display:block;
+  transition:transform 1.1s var(--ease-out);
+}
+.approved-brand-story .origin-banner:hover img{transform:scale(1.035)}
+/* 兩道漸層：下半壓深給主文區墊底，右上角壓深給導言墊底，
+   中間左上（照片自帶的人物名片）保持乾淨不加暗 */
+.approved-brand-story .origin-banner::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(0deg,rgb(9 26 19/92%) 0%,rgb(9 26 19/80%) 30%,rgb(9 26 19/26%) 50%,rgb(9 26 19/0%) 62%),
+    linear-gradient(215deg,rgb(9 26 19/72%) 0%,rgb(9 26 19/22%) 26%,rgb(9 26 19/0%) 42%);
+}
+/* 右上：Côte d'Azur 導言（避開照片左上的人物名片） */
+.approved-brand-story .origin-banner .ob-intro{
+  position:absolute;z-index:1;
+  top:0;right:0;width:min(27rem,44%);
+  padding:clamp(1.5rem,4vw,3rem) clamp(1.5rem,5vw,3.5rem) 0 1rem;
+}
+.approved-brand-story .origin-banner .ob-intro .eyebrow-c{
+  text-align:left;margin:0 0 .75rem;color:var(--gold-light);
+  text-shadow:0 2px 12px rgb(0 0 0/55%);
+}
+.approved-brand-story .origin-banner .ob-intro .h-sec{
+  text-align:left;margin:0 0 .75rem;color:#fff;
+  text-shadow:0 2px 20px rgb(0 0 0/55%);
+  font-size:clamp(1.45rem,2.5vw,1.95rem) !important;
+  line-height:1.34 !important;
+}
+.approved-brand-story .origin-banner .ob-intro .sub-sec{
+  text-align:left;margin:0;max-width:none;
+  color:rgb(247 244 238/92%);
+  text-shadow:0 1px 10px rgb(0 0 0/55%);
+}
+
+/* 下半：BOUSKILA 標題＋內文＋Nutri/Valeo/Nutravalia，整段疊在照片上 */
+.approved-brand-story .origin-banner .ob-body{
+  grid-area:1/1;align-self:end;z-index:1;
+  padding:0 clamp(1.5rem,5vw,4.5rem) clamp(1.75rem,3.5vw,2.75rem);
+}
+.approved-brand-story .origin-banner .ob-title{
+  margin:0 0 .85rem;color:#fff;max-width:38rem;
+  font-family:'Noto Serif TC',serif;font-weight:600;
+  font-size:clamp(1.7rem,2.8vw,2.25rem) !important;
+  line-height:1.28 !important;
+  text-shadow:0 2px 20px rgb(0 0 0/45%);
+}
+.approved-brand-story .origin-banner .ob-body p{
+  margin:0 0 .7rem;max-width:58rem;
+  color:rgb(247 244 238/90%);
+  font-size:clamp(.9rem,1vw,.98rem);line-height:1.78;
+  text-shadow:0 1px 12px rgb(0 0 0/55%);
+}
+.approved-brand-story .origin-banner .ob-body p b{color:var(--gold-light)}
+.approved-brand-story .origin-banner .namebox{
+  margin-top:1.1rem;padding-top:.95rem;
+  border-top:1px solid rgb(224 194 145/38%);
+}
+.approved-brand-story .origin-banner .namebox .n b{color:var(--gold-light)}
+.approved-brand-story .origin-banner .namebox .n span{
+  color:rgb(247 244 238/78%);
+}
+
+/* Science：加上實驗室×植物照片當底，呼應森林調性；淡卡其漸層降低
+   不透明度，讓照片本身較深的色調透出來，背景比之前更深一點
+   （官網內嵌 <style> 有 .approved-brand-story .science{background:...}，
+   權重是兩個 class，這裡選擇器要一樣高才蓋得過去） */
+.approved-brand-story .science{
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(180deg,rgb(235 229 214/58%) 0%,rgb(225 217 197/68%) 100%),
+    url(./assets/custom/story-lab.webp) center 32%/cover no-repeat;
+}
+
+/* 卡片微互動：藥局統計方塊，滑過輕微浮起（.scard／.hstat 已經拿掉
+   卡片外框，改成雜誌分欄排版，見下方「拿掉卡片感」區塊，不再套用
+   同一組浮起效果——沒有框的東西「浮起」會很怪） */
+.approved-brand-story .pcell{
+  transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out);
+}
+.approved-brand-story .pcell:hover{
+  transform:translateY(-5px);
+  box-shadow:0 20px 44px rgb(31 66 50/14%);
+}
+.approved-brand-story .namebox .n{transition:transform .3s var(--ease-out)}
+.approved-brand-story .namebox .n:hover{transform:translateY(-2px)}
+
+/* ═══════════════════════════════════════════════════════════════
+   拿掉卡片感：科研三卡、榮譽數字，原本是「圓角卡片＋置中圖示」的
+   罐頭式排版，改成雜誌分欄——用分隔線＋左對齊文字構成節奏，不再
+   用框把每一項單獨裝起來 */
+
+/* 科研三卡：改成三欄純文字，中間用直線分隔，icon 縮小當行首符號 */
+.approved-brand-story .scards{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+  border-top:1px solid var(--site-line);
+}
+.approved-brand-story .scard{
+  background:transparent;border:0;border-radius:0;
+  padding:2.25rem 2.25rem 0;text-align:left;
+  border-left:1px solid var(--site-line);
+}
+.approved-brand-story .scard:first-child{border-left:0;padding-left:0}
+.approved-brand-story .scard:last-child{padding-right:0}
+.approved-brand-story .scard .ic{
+  width:auto;height:auto;border:0;border-radius:0;margin:0 0 1rem;
+  display:inline-flex;color:var(--site-gold);
+}
+.approved-brand-story .scard .ic svg{width:22px;height:22px}
+.approved-brand-story .scard h4{text-align:left}
+.approved-brand-story .scard p{text-align:left}
+.approved-brand-story .scard{transition:opacity .3s var(--ease-out)}
+.approved-brand-story .scards:hover .scard{opacity:.55}
+.approved-brand-story .scards .scard:hover{opacity:1}
+
+/* 榮譽數字：改成一橫排，數字＋說明文字用細線分隔，不再是四個方塊 */
+.approved-brand-story .hgrid{
+  display:flex;flex-wrap:wrap;gap:0;
+  border-top:1px solid var(--site-line);border-bottom:1px solid var(--site-line);
+}
+.approved-brand-story .hstat{
+  flex:1 1 10rem;background:transparent;border:0;border-radius:0;
+  padding:1.6rem 1.75rem;text-align:left;
+  border-left:1px solid var(--site-line);
+}
+.approved-brand-story .hstat:first-child{border-left:0;padding-left:0}
+.approved-brand-story .hstat .cap{text-align:left}
+
+@media (max-width:900px){
+  .approved-brand-story .scards{grid-template-columns:1fr;border-top:0}
+  .approved-brand-story .scard{
+    border-left:0;border-top:1px solid var(--site-line);
+    padding:1.75rem 0 0;
+  }
+  .approved-brand-story .scard:first-child{border-top:0;padding-top:0}
+  .approved-brand-story .hstat{flex:1 1 45%}
+  .approved-brand-story .hstat:nth-child(3){border-left:0}
+}
+@media (max-width:560px){
+  .approved-brand-story .hstat{flex:1 1 100%;border-left:0;
+    border-top:1px solid var(--site-line);padding:1.1rem 0}
+  .approved-brand-story .hstat:first-child{border-top:0;padding-top:0}
+}
+
+/* 窄螢幕：照片高度不夠讓整段文字疊上去，改成照片在上、文字接在
+   下面的深綠底色區塊（照片本身仍然完整不裁切） */
+@media (max-width:900px){
+  .approved-brand-story .origin-banner{
+    display:flex;flex-direction:column;
+    background:var(--green-950);
+  }
+  .approved-brand-story .origin-banner img,
+  .approved-brand-story .origin-banner .ob-intro,
+  .approved-brand-story .origin-banner .ob-body{
+    position:static;width:auto;max-width:none;align-self:stretch;
+  }
+  .approved-brand-story .origin-banner .ob-intro{
+    order:1;padding:2rem clamp(1.25rem,5vw,2rem) 0;
+  }
+  .approved-brand-story .origin-banner .ob-body{
+    order:2;padding:1.75rem clamp(1.25rem,5vw,2rem) 2.5rem;
+  }
+  .approved-brand-story .origin-banner::after{content:none}
+  .approved-brand-story .origin-banner .ob-intro .eyebrow-c,
+  .approved-brand-story .origin-banner .ob-intro .h-sec,
+  .approved-brand-story .origin-banner .ob-intro .sub-sec,
+  .approved-brand-story .origin-banner .ob-title,
+  .approved-brand-story .origin-banner .ob-body p{text-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .approved-brand-story .origin-banner img,
+  .approved-brand-story .scard,.approved-brand-story .pcell,
+  .approved-brand-story .namebox .n{transition:none}
+}
+
+/* ── Hero 輪播 ─────────────────────────────────────────────── */
+.hero-carousel{position:relative;display:grid;isolation:isolate;overflow:hidden;
+  min-height:min(760px,calc(100vh - 7.7rem));color:#fff}
+.hc-slide{grid-area:1/1;position:relative;display:grid;align-items:center;
+  padding-block:clamp(4rem,8vw,7rem);opacity:0;visibility:hidden;
+  transition:opacity .9s var(--ease-out),visibility .9s}
+.hc-slide.is-active{opacity:1;visibility:visible}
+.hc-bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:72% 14%;
+  transition:transform 8s linear}
+.hc-slide.is-active .hc-bg{transform:scale(1.06)}
+.hc-slide[data-line="base"]   .hc-bg{background-image:url(./assets/custom/hero-01-check.webp);
+  background-size:106% auto;background-position:34% 46%}
+.hc-slide[data-line="purple"] .hc-bg{background-image:url(./assets/custom/hero-02-purple.webp)}
+.hc-slide[data-line="green"]  .hc-bg{background-image:url(./assets/custom/hero-03-green.webp)}
+.hc-slide[data-line="orange"] .hc-bg{background-image:url(./assets/custom/hero-04-orange.webp)}
+.hc-veil{position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,rgb(var(--veil)/.86) 0%,rgb(var(--veil)/.66) 34%,
+                             rgb(var(--veil)/.24) 58%,rgb(var(--veil)/0) 76%)}
+.hc-slide[data-line="base"]  {--veil:44 23 41}
+.hc-slide[data-line="base"] .hc-veil{background:linear-gradient(100deg,
+  rgb(var(--veil)/.9) 0%,rgb(var(--veil)/.78) 40%,rgb(var(--veil)/.4) 62%,rgb(var(--veil)/0) 88%)}
+.hc-slide[data-line="purple"]{--veil:44 23 41}
+.hc-slide[data-line="green"] {--veil:21 49 38}
+.hc-slide[data-line="orange"]{--veil:64 30 14}
+.hc-wrap{position:relative;z-index:1;width:100%;padding-inline:clamp(1.25rem,3.4vw,3.25rem)}
+.hc-content{max-width:42rem}
+.hero-carousel .eyebrow{color:var(--site-gold-light);margin-bottom:.9rem}
+.hero-carousel h1{margin-bottom:1.1rem;color:#fff;font-size:clamp(2.6rem,5.4vw,5.6rem)}
+.hero-carousel h1 span{display:block;color:var(--site-gold-light)}
+.hero-carousel .lede{max-width:36rem;margin-bottom:1.6rem;color:rgb(255 255 255/88%);
+  font-size:clamp(.98rem,1.15vw,1.08rem);line-height:1.75}
+.hc-ghost{color:#fff;background:transparent;border-color:rgb(255 255 255/70%)}
+.hc-ghost:hover{border-color:#fff}
+/* 輪播進度點 */
+.hc-dots{position:absolute;left:50%;bottom:1.6rem;z-index:2;display:flex;gap:.5rem;
+  transform:translateX(-50%)}
+.hc-dots button{width:1.7rem;height:2px;padding:0;background:rgb(255 255 255/40%);
+  border:0;cursor:pointer;transition:background .3s ease}
+.hc-dots button.is-active{background:#fff}
+
+/* ── 路徑展開面板 ──────────────────────────────────────────── */
+.route-panels{display:flex;gap:.55rem;height:clamp(360px,38vw,460px)}
+.rc-panel{position:relative;display:flex;flex:1 1 0;min-width:0;align-items:flex-end;
+  overflow:hidden;color:#fff;text-decoration:none;
+  border-radius:var(--radius-large);box-shadow:var(--shadow);
+  transition:flex-grow .55s var(--ease)}
+.route-panels:is(:hover,:focus-within) .rc-panel{flex-grow:.72}
+.route-panels .rc-panel:is(:hover,:focus-visible,:focus-within){flex-grow:2.6}
+.rc-bg{position:absolute;inset:0;background-image:var(--rc-img,none);
+  background-size:cover;background-position:center;
+  transition:transform .8s var(--ease)}
+.rc-panel:is(:hover,:focus-within) .rc-bg{transform:scale(1.05)}
+.rc-veil{position:absolute;inset:0;background:linear-gradient(180deg,
+  rgb(var(--rc)/.14) 0%,rgb(var(--rc)/.52) 46%,rgb(var(--rc)/.9) 100%)}
+.rc-panel[data-line="purple"]{--rc:44 23 41;--rc-img:url(./assets/custom/route-purple.webp)}
+.rc-panel[data-line="green"] {--rc:21 49 38; --rc-img:url(./assets/custom/route-green.webp)}
+.rc-panel[data-line="orange"]{--rc:64 30 14; --rc-img:url(./assets/custom/route-orange.webp)}
+.rc-inner{position:relative;z-index:1;width:100%;padding:clamp(1.3rem,2.1vw,2.1rem)}
+.rc-label{display:block;margin-bottom:.55rem;color:var(--site-gold-light);font-weight:600}
+.rc-title{display:block;font-family:var(--font-display);color:#fff;
+  font-size:clamp(1.3rem,1.85vw,1.75rem);line-height:1.38;letter-spacing:.015em}
+.rc-more{display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .55s var(--ease),opacity .38s ease}
+.rc-panel:is(:hover,:focus-within) .rc-more{grid-template-rows:1fr;opacity:1}
+.rc-more-in{display:block;min-height:0;overflow:hidden}
+.rc-desc{display:block;padding-top:.75rem;max-width:30rem;color:rgb(255 255 255/86%);
+  font-size:.95rem;line-height:1.7}
+.rc-cta{display:block;padding-top:.85rem;font-size:.9rem;font-weight:600}
+.rc-cta::after{content:' →'}
+@media (max-width:900px){
+  .hero-carousel{min-height:auto}
+  .route-panels{flex-direction:column;height:auto;gap:.9rem}
+  .rc-panel,.route-panels:is(:hover,:focus-within) .rc-panel,
+  .route-panels .rc-panel:is(:hover,:focus-visible,:focus-within){flex:none;min-height:14rem}
+  .rc-more{grid-template-rows:1fr;opacity:1}
+}
+
+/* ── 產品卡：滑鼠移入切換情境照 ──────────────────────────────── */
+.product-card-media .pc-before{grid-area:1/1}
+.product-card-media .pc-after{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;
+  object-fit:cover;object-position:center 28%;opacity:0;
+}
+.product-card:is(:hover,:focus-within) .pc-before{opacity:0}
+.product-card:is(:hover,:focus-within) .pc-after{opacity:1}
+.product-card-media .pc-before{transition:opacity .5s ease,transform .3s ease}
+.product-card-media .pc-after{transition:opacity .5s ease}
+
+/* ── 「三洗有感／髮絲誌」不對稱編輯式跨頁 ───────────────────── */
+.editorial-spread{padding-block:clamp(1rem,2vw,2rem)}
+.es-grid{display:grid;grid-template-columns:1.08fr 1px .92fr;
+  gap:clamp(2.5rem,5vw,5rem);align-items:start}
+.es-grid::before{content:'';grid-column:2;grid-row:1;align-self:stretch;
+  background:linear-gradient(to bottom,transparent,var(--site-line) 18%,
+                             var(--site-line) 82%,transparent)}
+.es-item{position:relative;display:grid;grid-column:1;
+  padding-top:clamp(2.5rem,4.5vw,3.75rem);text-decoration:none;isolation:isolate}
+.es-item:nth-of-type(2){grid-column:3}
+@media (min-width:901px){
+  .es-item:nth-of-type(2){margin-top:clamp(2.5rem,5vw,4.5rem)}
+}
+.es-num{position:absolute;top:0;right:0;z-index:-1;font-family:var(--font-display);
+  font-size:clamp(5rem,9vw,8.5rem);line-height:.82;color:var(--purple-950);opacity:.055;
+  letter-spacing:-.02em;pointer-events:none;
+  transition:opacity .5s ease,transform .5s var(--ease-out)}
+.es-item:hover .es-num{opacity:.1;transform:translateY(-.08em)}
+.es-kicker{display:block;margin-bottom:1.5rem;color:var(--site-gold)}
+.es-title{display:block;margin-bottom:1.1rem;color:var(--purple-950);
+  font-family:var(--font-display);font-weight:500;
+  font-size:clamp(2.2rem,3vw,2.5rem);line-height:1.25;letter-spacing:.015em}
+.es-desc{display:block;max-width:26rem;margin-bottom:1.5rem;color:var(--muted);
+  font-size:.98rem;line-height:1.85}
+.es-meta{display:block;margin-bottom:1.9rem;padding-top:1.1rem;
+  border-top:1px solid var(--site-line);color:var(--site-gold);
+  font-size:.72rem;letter-spacing:.14em}
+.es-cta{position:relative;display:inline-block;justify-self:start;padding-bottom:.3rem;
+  color:var(--purple-950);font-weight:600;font-size:.9rem;letter-spacing:.02em}
+.es-cta::before{content:'';position:absolute;left:0;bottom:0;width:100%;height:1px;
+  background:var(--site-line)}
+.es-cta::after{content:'';position:absolute;left:0;bottom:0;width:100%;height:1px;
+  background:currentColor;transform:scaleX(0);transform-origin:right;
+  transition:transform .45s var(--ease-out)}
+.es-item:hover .es-cta::after{transform:scaleX(1);transform-origin:left}
+@media (max-width:900px){
+  .es-grid{grid-template-columns:1fr;gap:0}
+  .es-grid::before{display:none}
+  .es-item,.es-item:nth-of-type(2){grid-column:1;margin-top:0;
+    border-top:1px solid var(--site-line)}
+  .es-desc{max-width:none}
+}
+
+@media (max-width:700px){
+  .trust-ledger>div{border-right:0;border-bottom:1px solid var(--site-line)}
+  .trust-ledger>div:last-child{border-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .button,.text-link::before,.site-header,
+  .editorial-card,.product-card,.evidence-card,.line-card,
+  .product-card-media img,.editorial-card img,
+  .desktop-navigation .nav-entry>a::after,.gn-watermark,
+  .hc-slide,.hc-bg,.rc-panel,.rc-bg,.rc-more,
+  .product-card-media .pc-before,.product-card-media .pc-after,
+  .es-num,.es-cta::after,.ev-bar-fill,.ev-dot{transition:none}
+  .reveal-auto{opacity:1;transform:none}
+  .hc-slide.is-active .hc-bg{transform:none}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   服務中心（官方購買說明／客服中心／常見問題／聯絡我們）：
+   四頁原本是同一份模板複製四次、彼此不互通。這裡加共用分頁籤，
+   並改用中性暖色主題取代 theme-purple 原本的粉紫色（跟三條產品
+   路徑的紫／綠／橘配色分開，一眼看出「這裡是服務資訊」）。
+   .service-page 由 build_servicepages.py 加在四頁的 wrapper 上，
+   只存在這四頁，其餘頁面不受影響。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Hero：中性暖色調 */
+.theme-purple.service-page .page-hero{
+  background:
+    radial-gradient(circle at 80% 15%,rgb(183 137 69/16%),transparent 25rem),
+    var(--site-warm);
+}
+.theme-purple.service-page .page-hero h1{color:var(--site-ink)}
+.service-page h1,.service-page h2,.service-page h3,.service-page h4{color:var(--site-ink)}
+
+/* Hero 背景印記：LUXÉOL 字標印在右下角當底紋，跟原本的金色圓環
+   裝飾疊在一起。.page-hero 本身 overflow:hidden，超出邊界的部分
+   會自然被裁掉，不用另外處理 */
+.svc-hero-mark{
+  position:absolute;z-index:0;pointer-events:none;
+  right:-1.5rem;bottom:-3rem;
+  width:clamp(20rem,34vw,32rem);aspect-ratio:1739/596;
+  background:url(./assets/custom/luxeol-wordmark.webp) center/contain no-repeat;
+  opacity:.08;
+}
+@media (max-width:700px){
+  .svc-hero-mark{width:16rem;bottom:-2rem;right:-1rem;opacity:.06}
+}
+
+/* 分頁籤：四頁互相連結，當前頁高亮 */
+.svc-tabs{
+  display:flex;flex-wrap:wrap;gap:.4rem;
+  padding:1.1rem 0;border-bottom:1px solid var(--site-line);
+}
+.svc-tab{
+  padding:.6rem 1.15rem;border-radius:999px;
+  font-size:.86rem;font-weight:600;color:var(--site-muted);
+  transition:background .2s var(--ease-out),color .2s var(--ease-out);
+}
+.svc-tab:hover{background:var(--site-paper);color:var(--site-ink)}
+.svc-tab.is-active{background:var(--site-ink);color:#fff}
+
+/* 主色調：card-index／FAQ 標題／按鈕改走金色系，不用紫色 */
+.service-page .card-index{color:var(--site-gold)}
+.service-page .button-primary{background:var(--site-ink)}
+.service-page .button-primary:hover{background:#000}
+.service-page .button-outline{color:var(--site-ink);border-color:rgb(36 33 30/32%)}
+.service-page .button-outline:hover{border-color:var(--site-ink)}
+.service-page details.faq summary{color:var(--site-ink)}
+.service-page .text-link{color:var(--site-gold)}
+
+/* 卡片整塊可點：這四頁的卡片多半只有一個連結，直接把連結延伸鋪滿
+   整張卡。用 > 直接子元素選到「.editorial-card 底下最後一個 <a>」，
+   剛好只命中真的只有單一連結的卡片（購買說明兩張卡、客服中心步驟
+   卡）；聯絡我們的卡片因為連結包在 .contact-actions 裡（還有複製
+   按鈕要保持可點），不是直接子元素，選擇器自然不會命中，不用另外
+   排除 */
+.service-page .editorial-card{
+  transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out);
+}
+.service-page .editorial-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.service-page .editorial-card:has(>a:last-of-type){cursor:pointer}
+.service-page .editorial-card>a:last-of-type{position:relative;z-index:1}
+.service-page .editorial-card>a:last-of-type::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+}
+
+/* ── 官方購買說明：檢查清單卡 ─────────────────────────────── */
+.buy-checklist ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.6rem}
+.buy-checklist li{
+  position:relative;padding-left:1.6rem;color:var(--site-ink);
+  font-size:.94rem;line-height:1.6;
+}
+.buy-checklist li::before{
+  content:'';position:absolute;left:0;top:.42em;width:.85rem;height:.85rem;
+  border:1.5px solid var(--site-gold);border-radius:50%;
+}
+.buy-checklist li::after{
+  content:'';position:absolute;left:.22rem;top:.64em;width:.32rem;height:.32rem;
+  border-radius:50%;background:var(--site-gold);
+}
+
+/* ── 客服中心：直式步驟流程（01→02→03 是聯絡前的準備順序，
+   直式＋連接線比並排卡片更能表達「先後」關係） ─────────────── */
+.step-flow{list-style:none;margin:0 auto;padding:0;max-width:44rem}
+.step-item{position:relative;display:flex;gap:1.5rem;padding-bottom:2rem}
+.step-item:last-child{padding-bottom:0}
+.step-item::before{
+  content:'';position:absolute;left:1.4rem;top:3rem;bottom:-.5rem;width:1px;
+  background:var(--site-line);
+}
+.step-item:last-child::before{display:none}
+.step-num{
+  flex:none;width:2.8rem;height:2.8rem;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:var(--site-paper);border:1px solid var(--site-line);
+  color:var(--site-gold);font-family:var(--font-display);font-weight:600;font-size:1.05rem;
+  position:relative;z-index:1;
+}
+.step-body{flex:1;padding:1.5rem 1.75rem}
+.step-body h2{font-size:1.3rem;margin-bottom:.5rem}
+
+/* ── 聯絡我們：LINE 主卡＋Email／電話副卡。
+   電話號碼原本套全站 h2（56px）在窄卡片裡會斷成兩行，這裡改用
+   專屬的 .contact-value，依卡片角色給不同字級，不會再破版 ──── */
+.contact-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:1.35rem;align-items:stretch}
+.contact-primary{display:flex;flex-direction:column;justify-content:center;padding:clamp(2.2rem,4vw,3rem)}
+.contact-secondary{display:flex;flex-direction:column;gap:1.35rem}
+.contact-row{padding:clamp(1.5rem,3vw,2rem)}
+.contact-value{
+  margin:0 0 .6rem;font-family:var(--font-display);font-weight:600;
+  color:var(--site-ink);word-break:break-word;
+}
+.contact-primary .contact-value{font-size:clamp(1.9rem,3.4vw,2.6rem)}
+.contact-row .contact-value{font-size:clamp(1.35rem,2.2vw,1.7rem)}
+.contact-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.1rem;position:relative;z-index:2}
+.copy-btn{
+  padding:.65rem 1.1rem;border-radius:999px;border:1px solid var(--site-line);
+  background:transparent;color:var(--site-muted);font-size:.86rem;font-weight:600;
+  cursor:pointer;transition:border-color .2s,color .2s,background .2s;
+}
+.copy-btn:hover{border-color:var(--site-ink);color:var(--site-ink)}
+.copy-btn.is-copied{border-color:var(--site-gold);color:var(--site-gold);background:var(--site-warm)}
+
+/* ── 常見問題：左側分類籤＋全部展開／收合 ─────────────────── */
+.faq-layout{
+  display:grid;grid-template-columns:11rem 1fr;gap:clamp(2rem,4vw,3.5rem);
+  width:min(calc(100% - 3rem),var(--container));margin-inline:auto;align-items:start;
+}
+.faq-cats{display:flex;flex-direction:column;gap:.3rem;position:sticky;top:6.5rem}
+.faq-cat{
+  text-align:left;padding:.55rem .3rem .55rem .85rem;border:0;background:transparent;
+  color:var(--site-muted);font-size:.92rem;font-weight:600;cursor:pointer;
+  border-left:2px solid transparent;
+  transition:color .2s,border-color .2s;
+}
+.faq-cat:hover{color:var(--site-ink)}
+.faq-cat.is-active{color:var(--site-ink);border-left-color:var(--site-gold)}
+.faq-layout .reading-container{width:auto;margin-inline:0}
+.faq-toolbar{display:flex;justify-content:flex-end;margin-bottom:.5rem}
+.faq-toggle-all{
+  padding:.5rem 1rem;border-radius:999px;border:1px solid var(--site-line);
+  background:transparent;color:var(--site-muted);font-size:.84rem;font-weight:600;cursor:pointer;
+  transition:border-color .2s,color .2s;
+}
+.faq-toggle-all:hover{border-color:var(--site-ink);color:var(--site-ink)}
+details.faq.is-hidden{display:none}
+
+@media (max-width:900px){
+  .contact-layout{grid-template-columns:1fr}
+  .faq-layout{grid-template-columns:1fr}
+  .faq-cats{
+    position:static;flex-direction:row;flex-wrap:wrap;gap:.4rem .5rem;
+    padding-bottom:1rem;margin-bottom:.5rem;border-bottom:1px solid var(--site-line);
+  }
+  .faq-cat{border-left:0;padding-left:.85rem;border-bottom:2px solid transparent}
+  .faq-cat.is-active{border-left-color:transparent;border-bottom-color:var(--site-gold)}
+  .step-item{gap:1rem}
+  .step-body{padding:1.25rem 1.35rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .service-page .editorial-card{transition:none}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   髮況選擇器（/hair-check）：原本是「白色圓角大卡片＋2×2 灰色選項
+   方塊」，也就是最典型的罐頭問卷長相。這裡整組拆掉，改成編輯式
+   排版：大題號、清單式選項、細線分隔，沒有任何方框。
+   下列選擇器（.hc-hero／.qs-num／.qr-*）只出現在這一頁；
+   .quiz-*／.choice-* 也是這頁專用（已 grep 確認）。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Hero：換成實拍照，照片右側是產品、左側留白剛好給文字。
+   選擇器要壓過頁面內嵌的 .theme-purple .page-hero（權重 0,2,0），
+   所以這裡寫成 0,3,0 */
+.theme-purple .page-hero.hc-hero{
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(100deg,rgb(248 243 235/96%) 0%,rgb(248 243 235/86%) 34%,rgb(248 243 235/30%) 58%,rgb(248 243 235/8%) 100%),
+    url(./assets/custom/haircheck-hero.webp) center right/cover no-repeat;
+  border-bottom:0;
+}
+.hc-hero .lede{max-width:34rem}
+.hc-hero-note{margin-top:.6rem;max-width:34rem}
+/* 官網原生的金色圓環裝飾（.page-hero::after）疊在人像照上很像
+   誤植的光暈，這裡關掉；照片本身已經有足夠的視覺份量 */
+.hc-hero::after{content:none}
+
+/* 外框整組拿掉：卡片背景、邊框、圓角、陰影 */
+.hair-check{width:min(100%,60rem)}
+.quiz-step{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding:0;
+}
+.quiz-step fieldset{position:relative}
+
+/* 大題號：跟首頁編輯式跨頁的數字語彙一致。號碼是 build_haircheck.py
+   寫進 <legend> 裡的靜態文字（原因見該檔註解） */
+.qs-num{
+  display:block;margin-bottom:.5rem;
+  font-family:var(--font-display);font-weight:500;
+  font-size:clamp(2.5rem,5vw,3.75rem);line-height:1;
+  color:var(--site-gold);opacity:.42;
+}
+.quiz-step legend{
+  max-width:24ch;margin-bottom:2rem;
+  font-size:clamp(1.75rem,3.4vw,2.6rem);
+}
+
+/* 選項：從灰色方塊改成清單列——細線分隔、左側索引字母、
+   滑過整列微微內縮並亮起，選中時左緣一條粗線＋文字加深 */
+.choice-grid{
+  display:block;
+  border-top:1px solid var(--site-line);
+}
+.choice-card{border-bottom:1px solid var(--site-line)}
+.choice-card label{
+  position:relative;display:flex;align-items:baseline;gap:1rem;
+  padding:1.15rem 2.5rem 1.15rem 1.1rem;
+  background:transparent;border:0;border-radius:0;
+  font-size:1.02rem;line-height:1.6;color:var(--site-ink);
+  transition:padding-left .28s var(--ease-out),color .28s var(--ease-out),
+             background .28s var(--ease-out);
+}
+/* 索引字母 a/b/c/d：用 counter 自動編，不寫死 */
+.choice-grid{counter-reset:hc-choice}
+.choice-card{counter-increment:hc-choice}
+.choice-card label::before{
+  content:counter(hc-choice,lower-alpha);
+  flex:none;width:1.2rem;
+  font-family:var(--font-display);font-size:.92rem;
+  color:var(--site-gold);opacity:.75;
+}
+/* 右側箭頭：平常收著，滑過才滑出來 */
+.choice-card label::after{
+  content:'→';position:absolute;right:1.1rem;top:50%;
+  transform:translate(-.5rem,-50%);opacity:0;color:var(--site-gold);
+  transition:transform .28s var(--ease-out),opacity .28s var(--ease-out);
+}
+.choice-card label:hover{padding-left:1.6rem;background:rgb(183 137 69/5%)}
+.choice-card label:hover::after{transform:translate(0,-50%);opacity:1}
+
+/* 選中：左緣一條實線，不是把整塊塗滿變成方塊 */
+.choice-card input:checked+label{
+  background:transparent;border:0;
+  padding-left:1.6rem;color:var(--site-ink);font-weight:600;
+  box-shadow:inset 3px 0 0 var(--site-gold);
+}
+.choice-card input:checked+label::before{opacity:1;color:var(--site-gold)}
+.choice-card input:checked+label::after{
+  content:'✓';transform:translate(0,-50%);opacity:1;
+}
+.choice-card input:focus-visible+label{
+  outline:2px solid var(--site-ink);outline-offset:-2px;
+  box-shadow:none;
+}
+
+/* 進度：五個方塊改成一條連續細線，走到哪填到哪 */
+.quiz-progress{gap:0;margin-bottom:2.75rem}
+.quiz-progress span{
+  height:2px;border-radius:0;background:var(--site-line);
+  transition:background .45s var(--ease-out);
+}
+.quiz-progress span.is-active{background:var(--site-ink)}
+
+.quiz-actions{margin-top:2.25rem}
+
+/* 結果：文字疊在對應路徑的情境照上（沿用品牌故事頁滿版橫幅的語彙） */
+.quiz-result{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:0;background:var(--green-950);border:0;
+  border-radius:var(--radius);
+}
+.qr-media{
+  position:absolute;inset:0;z-index:-1;
+  background:var(--green-950) center/cover no-repeat;
+  transition:opacity .6s var(--ease-out);
+}
+.quiz-result::after{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(85deg,rgb(12 28 21/92%) 0%,rgb(12 28 21/74%) 46%,rgb(12 28 21/26%) 100%);
+}
+.qr-body{
+  position:relative;
+  max-width:38rem;
+  padding:clamp(2rem,5vw,3.5rem);
+}
+.quiz-result .eyebrow{color:var(--gold-light)}
+.quiz-result h2{color:#fff;margin-bottom:.9rem}
+.quiz-result [data-result-copy]{color:rgb(247 244 238/88%);margin-bottom:1.6rem}
+.quiz-result .button-row{margin-bottom:1.4rem}
+.quiz-result .micro-note{color:rgb(247 244 238/62%);margin:0}
+.quiz-result .button-outline{
+  color:#fff;border-color:rgb(255 255 255/45%);
+}
+.quiz-result .button-outline:hover{border-color:#fff}
+/* 三條路徑各自的情境照（由 design.js 依結果連結判斷後掛上 data-route） */
+.quiz-result[data-route="purple"] .qr-media{background-image:url(./assets/custom/route-purple.webp)}
+.quiz-result[data-route="green"]  .qr-media{background-image:url(./assets/custom/route-green.webp)}
+.quiz-result[data-route="orange"] .qr-media{background-image:url(./assets/custom/route-orange.webp)}
+/* 需先就醫的結果不配產品情境照，維持素色，避免把醫療提醒包裝成賣點 */
+.quiz-result[data-route="medical"] .qr-media{background-image:none}
+
+@media (max-width:700px){
+  .theme-purple .page-hero.hc-hero{
+    background:
+      linear-gradient(180deg,rgb(248 243 235/95%) 0%,rgb(248 243 235/88%) 55%,rgb(248 243 235/70%) 100%),
+      url(./assets/custom/haircheck-hero.webp) center right/cover no-repeat;
+  }
+  .choice-card label{padding-right:2rem}
+  .qr-body{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .choice-card label,.choice-card label::after,
+  .quiz-progress span,.qr-media{transition:none}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   三條路徑頁（/solutions）hero：原本跟「官方購買說明」那組服務頁
+   共用同一個方框橫幅模板（.page-hero，418px 高、金色圓環裝飾），
+   三頁只有底色深淺不同。這裡拆掉共用模板，換成滿版拉長、底邊斜切
+   （clip-path）、產品去背圖錯落浮貼的沉浸式橫幅，背景用使用者
+   提供的森林插畫依色系對應。三頁各自不同構圖（見下方每頁的
+   .sol-prod 定位），不是同一張版換色。
+   .sol-hero-media 是 .sol-hero-wrap 的手足、不在 .sol-hero 裡面，
+   所以不受 clip-path 影響，產品圖可以疊在斜切邊緣上、視覺上更活。
+   ═══════════════════════════════════════════════════════════════ */
+.sol-hero-wrap{position:relative}
+.theme-purple .page-hero.sol-hero,
+.theme-green  .page-hero.sol-hero,
+.theme-orange .page-hero.sol-hero{
+  position:relative;isolation:isolate;overflow:visible;
+  min-height:min(76vh,50rem);
+  display:flex;align-items:flex-end;
+  padding:0 0 clamp(3rem,6vw,5rem);
+  border-bottom:0;background:none;
+}
+.sol-hero::after{content:none}
+.sol-hero-bg{
+  position:absolute;inset:0;z-index:-1;
+  background-position:center 42%;background-size:cover;background-repeat:no-repeat;
+}
+.sol-hero-purple .sol-hero-bg{
+  background-image:
+    linear-gradient(100deg,rgb(44 23 42/90%) 0%,rgb(44 23 42/64%) 36%,rgb(44 23 42/22%) 66%,rgb(44 23 42/4%) 100%),
+    url(./assets/custom/sol-bg-purple.png);
+}
+.sol-hero-green .sol-hero-bg{
+  background-image:
+    linear-gradient(100deg,rgb(21 49 38/90%) 0%,rgb(21 49 38/64%) 36%,rgb(21 49 38/22%) 66%,rgb(21 49 38/4%) 100%),
+    url(./assets/custom/sol-bg-green.jpg);
+}
+.sol-hero-orange .sol-hero-bg{
+  background-image:
+    linear-gradient(100deg,rgb(58 30 16/90%) 0%,rgb(58 30 16/64%) 36%,rgb(58 30 16/22%) 66%,rgb(58 30 16/4%) 100%),
+    url(./assets/custom/sol-bg-orange.jpg);
+}
+.sol-hero .eyebrow{color:var(--gold-light) !important;text-shadow:0 2px 12px rgb(0 0 0/50%)}
+.sol-hero h1{
+  color:#fff !important;text-shadow:0 3px 26px rgb(0 0 0/48%);
+  font-size:clamp(2.1rem,4.2vw,3.4rem) !important;
+}
+.sol-hero .lede{
+  color:rgb(247 244 238/92%) !important;text-shadow:0 1px 14px rgb(0 0 0/48%);
+  max-width:27rem;
+}
+
+/* 產品去背圖：疊在 .sol-hero-wrap 上，不受斜切裁切影響 */
+.sol-hero-media{position:absolute;inset:0;z-index:1;pointer-events:none}
+.sol-prod{
+  position:absolute;object-fit:contain;display:block;
+  filter:drop-shadow(0 22px 32px rgb(0 0 0/26%));
+  transition:transform .5s var(--ease-out);
+}
+.sol-hero-wrap:hover .sol-prod{transform:translateY(-.4rem)}
+
+/* 紫色：3 品由右下往右上的階梯堆疊 */
+.sol-hero-purple ~ .sol-hero-media .sp-1{
+  right:5%;bottom:-1.5%;width:clamp(9.5rem,15vw,15.5rem);z-index:3;
+  transform:rotate(-3deg);
+}
+.sol-hero-purple ~ .sol-hero-media .sp-2{
+  right:20%;bottom:12%;width:clamp(7.5rem,11.5vw,12rem);z-index:2;
+  transform:rotate(4deg);
+}
+.sol-hero-purple ~ .sol-hero-media .sp-3{
+  right:31%;bottom:23%;width:clamp(5rem,7.5vw,7.5rem);z-index:1;
+  transform:rotate(-7deg);
+}
+.sol-hero-wrap:hover .sp-1{transform:rotate(-3deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sp-2{transform:rotate(4deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sp-3{transform:rotate(-7deg) translateY(-.4rem)}
+
+/* 綠色：5 品疏密不一的弧線散佈 */
+.sol-hero-green ~ .sol-hero-media .sg-1{
+  right:5%;bottom:-2%;width:clamp(8.5rem,13vw,13.5rem);z-index:5;
+  transform:rotate(-2deg);
+}
+.sol-hero-green ~ .sol-hero-media .sg-3{
+  right:19%;bottom:10%;width:clamp(6rem,9vw,9rem);z-index:4;
+  transform:rotate(5deg);
+}
+.sol-hero-green ~ .sol-hero-media .sg-5{
+  right:31%;bottom:21%;width:clamp(3.75rem,5.5vw,5.5rem);z-index:3;
+  transform:rotate(-3deg);
+}
+.sol-hero-green ~ .sol-hero-media .sg-4{
+  right:42%;bottom:12%;width:clamp(5.5rem,8vw,8rem);z-index:2;
+  transform:rotate(-5deg);
+}
+.sol-hero-green ~ .sol-hero-media .sg-2{
+  right:47%;bottom:6%;width:clamp(6.25rem,9vw,9rem);z-index:1;
+  transform:rotate(6deg);
+}
+.sol-hero-wrap:hover .sg-1{transform:rotate(-2deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sg-2{transform:rotate(6deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sg-3{transform:rotate(5deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sg-4{transform:rotate(-5deg) translateY(-.4rem)}
+.sol-hero-wrap:hover .sg-5{transform:rotate(-3deg) translateY(-.4rem)}
+
+/* 橘色：素材最少（2 品），大小主從對比＋留白，不硬塞滿畫面 */
+.sol-hero-orange ~ .sol-hero-media .so-1{
+  right:8%;bottom:-2%;width:clamp(11rem,17.5vw,18.5rem);z-index:2;
+}
+.sol-hero-orange ~ .sol-hero-media .so-2{
+  right:33%;bottom:9%;width:clamp(6rem,8.5vw,8.5rem);z-index:1;
+  transform:rotate(-4deg);
+}
+.sol-hero-wrap:hover .so-2{transform:rotate(-4deg) translateY(-.4rem)}
+
+@media (max-width:900px){
+  .theme-purple .page-hero.sol-hero,
+  .theme-green  .page-hero.sol-hero,
+  .theme-orange .page-hero.sol-hero{
+    min-height:min(64vh,38rem);
+  }
+}
+@media (max-width:640px){
+  .theme-purple .page-hero.sol-hero,
+  .theme-green  .page-hero.sol-hero,
+  .theme-orange .page-hero.sol-hero{
+    min-height:min(70vh,34rem);padding-bottom:6.5rem;
+  }
+  .sol-hero .lede{max-width:18rem}
+  .sol-hero-media{opacity:.9}
+  .sol-prod{filter:drop-shadow(0 14px 20px rgb(0 0 0/24%)) brightness(1)}
+  /* 窄螢幕文字會佔滿寬度，產品圖全部改貼底、並排在文字下方，
+     不再有任何一張浮在文字旁邊造成重疊 */
+  .sol-hero-purple ~ .sol-hero-media .sp-1{width:7rem;right:4%;bottom:-1%}
+  .sol-hero-purple ~ .sol-hero-media .sp-2{width:5.5rem;right:33%;bottom:-1%}
+  .sol-hero-purple ~ .sol-hero-media .sp-3{display:none}
+  .sol-hero-green ~ .sol-hero-media .sg-1{width:6.5rem;right:3%;bottom:-1%}
+  .sol-hero-green ~ .sol-hero-media .sg-3{width:5rem;right:28%;bottom:-1%}
+  .sol-hero-green ~ .sol-hero-media .sg-2,
+  .sol-hero-green ~ .sol-hero-media .sg-4,
+  .sol-hero-green ~ .sol-hero-media .sg-5{display:none}
+  .sol-hero-orange ~ .sol-hero-media .so-1{width:9rem;right:4%;bottom:-1%}
+  .sol-hero-orange ~ .sol-hero-media .so-2{width:5rem;right:37%;bottom:-1%}
+}
+@media (prefers-reduced-motion:reduce){
+  .sol-prod,.sol-hero-bg{transition:none}
+}
